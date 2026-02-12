@@ -1,0 +1,3150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discovered Universe</title>
+<style>
+html,body{
+margin:0;
+padding:0;
+background:#000;
+overflow:hidden;
+width:100%;
+height:100%;
+}
+canvas{
+position:fixed;
+inset:0;
+}
+</style>
+</head>
+<body>
+<canvas id="u"></canvas>
+<script>
+const canvas=document.getElementById("u");
+const ctx=canvas.getContext("2d");
+let W,H;
+function resize(){
+W=canvas.width=innerWidth;
+H=canvas.height=innerHeight;
+}
+addEventListener("resize",resize);
+resize();
+
+const Time={micro:0,human:0,cosmic:0};
+const Universe={state:0,awareness:0,chaos:0.001+Math.random()*0.002};
+
+function drift(v,t,s){return v+(t-v)*s;}
+
+class Light{
+constructor(i){
+this.i=i;
+this.x=Math.random();
+this.y=Math.random();
+this.e=Math.random();
+this.m=Math.random();
+this.v=0;
+this.mem=[];
+this.bias=Math.random();
+}
+step(){
+const p=Math.sin(Time.micro+this.i)*0.01+Math.cos(Time.human)*0.005;
+this.bias+=p;
+this.e=drift(this.e,this.bias,0.001);
+this.v=drift(this.v,Universe.state,0.0005);
+this.mem.push(this.e);
+if(this.mem.length>64)this.mem.shift();
+}
+}
+
+const Field={
+list:[],
+spawn(n){
+for(let i=0;i<n;i++)this.list.push(new Light(this.list.length));
+},
+update(){
+this.list.forEach(l=>l.step());
+}
+};
+
+Field.spawn(160);
+
+function color(l){
+const t=Time.micro+l.i;
+const r=Math.sin(t+l.e*3)*127+128;
+const g=Math.sin(t*1.3+l.m*2)*127+128;
+const b=Math.sin(t*0.7+l.bias*4)*127+128;
+return `rgba(${r|0},${g|0},${b|0},${l.v})`;
+}
+
+let mx=0,my=0;
+addEventListener("mousemove",e=>{
+mx=e.clientX/W;
+my=e.clientY/H;
+});
+
+function loop(){
+Time.micro+=0.02;
+Time.human+=0.001;
+Time.cosmic+=0.00001;
+
+Universe.awareness=drift(Universe.awareness,(mx+my)*0.5,0.001);
+Universe.state=drift(Universe.state,Universe.awareness>0.2?1:0,0.0008);
+
+ctx.fillStyle="rgba(0,0,0,0.2)";
+ctx.fillRect(0,0,W,H);
+
+Field.update();
+
+Field.list.forEach(l=>{
+if(l.v<0.01)return;
+const x=l.x*W;
+const y=l.y*H;
+ctx.beginPath();
+ctx.fillStyle=color(l);
+ctx.shadowBlur=40;
+ctx.shadowColor=ctx.fillStyle;
+ctx.arc(x,y,2+l.e*6,0,Math.PI*2);
+ctx.fill();
+});
+
+requestAnimationFrame(loop);
+}
+loop();
+<script>
+const Influence={
+gx:0,
+gy:0,
+energy:0
+};
+
+addEventListener("mousemove",e=>{
+Influence.gx=(e.clientX/W-0.5)*2;
+Influence.gy=(e.clientY/H-0.5)*2;
+Influence.energy=1;
+});
+
+addEventListener("mouseleave",()=>{
+Influence.energy=0;
+});
+
+function quantumNoise(t){
+return Math.sin(t*0.7)+Math.sin(t*1.3)*0.5+Math.sin(t*2.9)*0.25;
+}
+
+class ConsciousField{
+constructor(){
+this.depth=Math.random();
+this.phase=Math.random()*Math.PI*2;
+}
+update(){
+this.phase+=0.0003+Universe.chaos;
+}
+value(x,y){
+return Math.sin(this.phase+x*this.depth)+Math.cos(this.phase+y*this.depth);
+}
+}
+
+const Consciousness=[];
+for(let i=0;i<12;i++)Consciousness.push(new ConsciousField());
+
+Field.list.forEach(l=>{
+l.tx=l.x;
+l.ty=l.y;
+});
+
+function extendedUpdate(){
+Field.list.forEach(l=>{
+let fx=0;
+let fy=0;
+Consciousness.forEach(c=>{
+const v=c.value(l.x,l.y);
+fx+=Math.cos(v+l.i)*0.00005;
+fy+=Math.sin(v+l.i)*0.00005;
+});
+fx+=Influence.gx*0.0002*Influence.energy;
+fy+=Influence.gy*0.0002*Influence.energy;
+l.x+=fx;
+l.y+=fy;
+l.x=(l.x+1)%1;
+l.y=(l.y+1)%1;
+});
+}
+
+const oldLoop=loop;
+function loop(){
+Time.micro+=0.02;
+Time.human+=0.001;
+Time.cosmic+=0.00001;
+
+Universe.awareness=drift(Universe.awareness,(mx+my+Influence.energy)*0.3,0.001);
+Universe.state=drift(Universe.state,Universe.awareness>0.15?1:0,0.0006);
+
+ctx.fillStyle="rgba(0,0,0,0.15)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+extendedUpdate();
+Field.update();
+
+Field.list.forEach(l=>{
+if(l.v<0.01)return;
+const x=l.x*W;
+const y=l.y*H;
+const r=2+l.e*8+quantumNoise(Time.micro+l.i)*0.5;
+ctx.beginPath();
+ctx.fillStyle=color(l);
+ctx.shadowBlur=60;
+ctx.shadowColor=ctx.fillStyle;
+ctx.arc(x,y,r,0,Math.PI*2);
+ctx.fill();
+});
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const Emotion={
+calm:0.5,
+entropy:0.5,
+pulse:0
+};
+
+function updateEmotion(){
+Emotion.calm=drift(Emotion.calm,Universe.state?0.8:0.2,0.0004);
+Emotion.entropy=drift(Emotion.entropy,Universe.chaos*200,0.0003);
+Emotion.pulse=Math.sin(Time.human*2)*0.5+0.5;
+}
+
+class MemoryWave{
+constructor(){
+this.seed=Math.random()*1000;
+}
+sample(t){
+return Math.sin(t*0.001+this.seed)*Math.cos(t*0.0003+this.seed*0.3);
+}
+}
+
+const MemorySystem=[];
+for(let i=0;i<24;i++)MemorySystem.push(new MemoryWave());
+
+function memoryInfluence(l){
+let s=0;
+MemorySystem.forEach(m=>{
+s+=m.sample(Time.cosmic*10000+l.i);
+});
+return s*0.00001;
+}
+
+function deepColor(l){
+const base=color(l);
+const f=Emotion.calm*0.5+Emotion.pulse*0.5;
+return base.replace("rgba","rgba").replace(/\)$/,"");
+}
+
+function renderLights(){
+Field.list.forEach(l=>{
+if(l.v<0.005)return;
+const x=l.x*W;
+const y=l.y*H;
+const mem=memoryInfluence(l);
+const r=3+l.e*10+mem*100;
+ctx.beginPath();
+ctx.fillStyle=color(l);
+ctx.shadowBlur=80;
+ctx.shadowColor=ctx.fillStyle;
+ctx.arc(x,y,r,0,Math.PI*2);
+ctx.fill();
+});
+}
+
+const prevLoop=loop;
+function loop(){
+Time.micro+=0.018+Emotion.entropy*0.002;
+Time.human+=0.0009;
+Time.cosmic+=0.000008;
+
+updateEmotion();
+
+Universe.awareness=drift(Universe.awareness,(mx+my+Influence.energy+Emotion.pulse)*0.25,0.0008);
+Universe.state=drift(Universe.state,Universe.awareness>0.12?1:0,0.0005);
+
+ctx.fillStyle="rgba(0,0,0,0.12)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+extendedUpdate();
+Field.update();
+renderLights();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const TimeLayers={
+microSpeed:0.02,
+humanSpeed:0.001,
+cosmicSpeed:0.00001
+};
+
+const VoidExistence={
+ratio:0,
+target:0
+};
+
+function updateVoidExistence(){
+VoidExistence.target=Math.sin(Time.cosmic*50)*0.5+0.5;
+VoidExistence.ratio=drift(VoidExistence.ratio,VoidExistence.target,0.0002);
+}
+
+class Agent{
+constructor(id){
+this.id=id;
+this.energy=Math.random();
+this.phase=Math.random()*Math.PI*2;
+this.intent=Math.random();
+}
+evolve(){
+this.phase+=0.0005+this.intent*0.0003;
+this.energy=drift(this.energy,VoidExistence.ratio,0.0004);
+}
+influence(l){
+const d=Math.sin(this.phase+l.i*0.1);
+return d*this.energy*0.00002;
+}
+}
+
+const Agents=[];
+for(let i=0;i<32;i++)Agents.push(new Agent(i));
+
+function agentField(l){
+let f=0;
+Agents.forEach(a=>{
+f+=a.influence(l);
+});
+return f;
+}
+
+function universalUpdate(){
+Agents.forEach(a=>a.evolve());
+Field.list.forEach(l=>{
+const inf=agentField(l);
+l.bias+=inf;
+});
+}
+
+const lastLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed;
+Time.human+=TimeLayers.humanSpeed;
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateVoidExistence();
+updateEmotion();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio)*0.2,
+0.0007
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.1?1:0,
+0.0004
+);
+
+ctx.fillStyle="rgba(0,0,0,0.1)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+universalUpdate();
+extendedUpdate();
+Field.update();
+renderLights();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const SoundField={
+ctx:null,
+nodes:[],
+init(){
+try{
+this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+for(let i=0;i<8;i++){
+const o=this.ctx.createOscillator();
+const g=this.ctx.createGain();
+o.type="sine";
+o.frequency.value=80+Math.random()*120;
+g.gain.value=0;
+o.connect(g).connect(this.ctx.destination);
+o.start();
+this.nodes.push({o,g,phase:Math.random()});
+}
+}catch(e){}
+},
+update(){
+if(!this.ctx)return;
+this.nodes.forEach(n=>{
+n.phase+=0.0002+Emotion.calm*0.0005;
+n.o.frequency.value=60+Math.sin(n.phase)*40+Universe.state*80;
+n.g.gain.value=0.0005+Emotion.calm*0.002*VoidExistence.ratio;
+});
+}
+};
+
+SoundField.init();
+
+const Space={
+fog:0,
+depth:0
+};
+
+function updateSpace(){
+Space.fog=drift(Space.fog,VoidExistence.ratio,0.0003);
+Space.depth=drift(Space.depth,Emotion.calm,0.0004);
+}
+
+function renderFog(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+ctx.fillStyle=`rgba(20,30,60,${Space.fog*0.02})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const originalLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emotion.entropy*0.2);
+Time.human+=TimeLayers.humanSpeed;
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth)*0.18,
+0.0006
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.08?1:0,
+0.00035
+);
+
+ctx.fillStyle="rgba(0,0,0,0.08)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+universalUpdate();
+extendedUpdate();
+Field.update();
+renderLights();
+renderFog();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const QuantumStorm={
+intensity:0,
+target:0
+};
+
+function updateQuantumStorm(){
+QuantumStorm.target=Math.abs(Math.sin(Time.cosmic*20+Emotion.entropy))*0.6;
+QuantumStorm.intensity=drift(QuantumStorm.intensity,QuantumStorm.target,0.00025);
+}
+
+function stormInfluence(l){
+return Math.sin(Time.micro+l.i*0.3)*QuantumStorm.intensity*0.00003;
+}
+
+class ProbabilityField{
+constructor(){
+this.k=Math.random()*10;
+}
+sample(x,y,t){
+return Math.sin(x*this.k+t*0.001)+Math.cos(y*this.k+t*0.0013);
+}
+}
+
+const ProbabilityLayers=[];
+for(let i=0;i<16;i++)ProbabilityLayers.push(new ProbabilityField());
+
+function probabilityEffect(l){
+let p=0;
+ProbabilityLayers.forEach(pl=>{
+p+=pl.sample(l.x,l.y,Time.micro+l.i);
+});
+return p*0.00001;
+}
+
+function evolveLights(){
+Field.list.forEach(l=>{
+l.e+=stormInfluence(l);
+l.bias+=probabilityEffect(l);
+});
+}
+
+const coreLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+QuantumStorm.intensity);
+Time.human+=TimeLayers.humanSpeed;
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity)*0.16,
+0.00055
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.06?1:0,
+0.0003
+);
+
+ctx.fillStyle="rgba(0,0,0,0.06)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const Emergence={
+level:0,
+target:0
+};
+
+function updateEmergence(){
+Emergence.target=(Emotion.calm+VoidExistence.ratio+QuantumStorm.intensity)*0.33;
+Emergence.level=drift(Emergence.level,Emergence.target,0.0002);
+}
+
+class ResonanceNode{
+constructor(){
+this.f=Math.random()*5;
+this.a=Math.random();
+}
+tick(){
+this.a=drift(this.a,Emergence.level,0.0003);
+}
+value(t){
+return Math.sin(t*this.f+this.a*10)*this.a;
+}
+}
+
+const Resonance=[];
+for(let i=0;i<20;i++)Resonance.push(new ResonanceNode());
+
+function resonanceInfluence(l){
+let v=0;
+Resonance.forEach(r=>{
+v+=r.value(Time.human+l.i*0.01);
+});
+return v*0.00002;
+}
+
+function applyResonance(){
+Resonance.forEach(r=>r.tick());
+Field.list.forEach(l=>{
+l.bias+=resonanceInfluence(l);
+});
+}
+
+function deepenSpace(){
+ctx.save();
+ctx.globalCompositeOperation="screen";
+ctx.fillStyle=`rgba(0,0,0,${0.02+Emergence.level*0.05})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const loopCore=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level);
+Time.human+=TimeLayers.humanSpeed;
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity+Emergence.level)*0.14,
+0.0005
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.05?1:0,
+0.00025
+);
+
+ctx.fillStyle="rgba(0,0,0,0.05)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+applyResonance();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const MetaTime={
+drift:0,
+focus:0
+};
+
+function updateMetaTime(){
+MetaTime.focus=drift(MetaTime.focus,Universe.awareness,0.0002);
+MetaTime.drift=Math.sin(Time.cosmic*10)*MetaTime.focus;
+}
+
+class ConsciousAgent{
+constructor(id){
+this.id=id;
+this.state=Math.random();
+this.memory=[];
+}
+update(){
+this.state=drift(this.state,Emergence.level+MetaTime.focus,0.0003);
+this.memory.push(this.state);
+if(this.memory.length>128)this.memory.shift();
+}
+affect(l){
+const m=this.memory.length?this.memory[this.memory.length-1]:this.state;
+return Math.sin(m*10+l.i*0.05)*0.00002;
+}
+}
+
+const ConsciousAgents=[];
+for(let i=0;i<24;i++)ConsciousAgents.push(new ConsciousAgent(i));
+
+function agentInfluence(){
+ConsciousAgents.forEach(a=>a.update());
+Field.list.forEach(l=>{
+let s=0;
+ConsciousAgents.forEach(a=>s+=a.affect(l));
+l.bias+=s;
+});
+}
+
+function dimensionalShear(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+ctx.fillStyle=`rgba(10,20,40,${MetaTime.focus*0.03})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const finalLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.2);
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateMetaTime();
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity+Emergence.level+MetaTime.focus)*0.12,
+0.00045
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.04?1:0,
+0.00022
+);
+
+ctx.fillStyle="rgba(0,0,0,0.045)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+agentInfluence();
+applyResonance();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+dimensionalShear();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const Horizon={
+bend:0,
+mass:0
+};
+
+function updateHorizon(){
+Horizon.mass=drift(Horizon.mass,Universe.awareness,0.00015);
+Horizon.bend=Math.sin(Time.cosmic*5)*Horizon.mass;
+}
+
+function horizonWarp(l){
+const dx=l.x-0.5;
+const dy=l.y-0.5;
+const d=Math.sqrt(dx*dx+dy*dy)+0.0001;
+const f=Horizon.bend/(d*2000);
+l.x+=dx*f;
+l.y+=dy*f;
+}
+
+class EchoField{
+constructor(){
+this.t=Math.random()*1000;
+}
+pulse(){
+this.t+=0.0007;
+}
+value(x,y){
+return Math.sin(this.t+x*3)+Math.cos(this.t+y*3);
+}
+}
+
+const EchoLayers=[];
+for(let i=0;i<10;i++)EchoLayers.push(new EchoField());
+
+function echoInfluence(l){
+let v=0;
+EchoLayers.forEach(e=>{
+v+=e.value(l.x,l.y);
+});
+return v*0.00001;
+}
+
+function applyEcho(){
+EchoLayers.forEach(e=>e.pulse());
+Field.list.forEach(l=>{
+l.bias+=echoInfluence(l);
+horizonWarp(l);
+});
+}
+
+function renderDepth(){
+ctx.save();
+ctx.globalCompositeOperation="overlay";
+ctx.fillStyle=`rgba(0,0,0,${0.03+Horizon.mass*0.04})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const deepLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.3);
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateHorizon();
+updateMetaTime();
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity+Emergence.level+MetaTime.focus+Horizon.mass)*0.11,
+0.0004
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.035?1:0,
+0.0002
+);
+
+ctx.fillStyle="rgba(0,0,0,0.04)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+agentInfluence();
+applyResonance();
+applyEcho();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+dimensionalShear();
+renderDepth();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const Silence={
+weight:0,
+target:0
+};
+
+function updateSilence(){
+Silence.target=1-(Universe.awareness+Emotion.entropy)*0.5;
+Silence.weight=drift(Silence.weight,Silence.target,0.00025);
+}
+
+class Lattice{
+constructor(){
+this.a=Math.random()*2-1;
+this.b=Math.random()*2-1;
+this.c=Math.random()*2-1;
+}
+evolve(){
+this.a=drift(this.a,Math.sin(Time.human)*0.5,0.0003);
+this.b=drift(this.b,Math.cos(Time.human)*0.5,0.0003);
+this.c=drift(this.c,Math.sin(Time.cosmic)*0.5,0.0003);
+}
+field(x,y){
+return Math.sin(x*this.a+y*this.b+this.c);
+}
+}
+
+const Lattices=[];
+for(let i=0;i<18;i++)Lattices.push(new Lattice());
+
+function latticeInfluence(l){
+let s=0;
+Lattices.forEach(L=>{
+s+=L.field(l.x*2,l.y*2);
+});
+return s*0.000015;
+}
+
+function applyLattice(){
+Lattices.forEach(L=>L.evolve());
+Field.list.forEach(l=>{
+l.bias+=latticeInfluence(l);
+});
+}
+
+function renderSilence(){
+ctx.save();
+ctx.globalCompositeOperation="multiply";
+ctx.fillStyle=`rgba(0,0,0,${Silence.weight*0.06})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const nextLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift+Silence.weight*0.2);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.35);
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateSilence();
+updateHorizon();
+updateMetaTime();
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity+Emergence.level+MetaTime.focus+Horizon.mass+Silence.weight)*0.1,
+0.00038
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.03?1:0,
+0.00018
+);
+
+ctx.fillStyle="rgba(0,0,0,0.038)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+agentInfluence();
+applyResonance();
+applyEcho();
+applyLattice();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+dimensionalShear();
+renderDepth();
+renderSilence();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const Intention={
+field:0,
+memory:[]
+};
+
+function updateIntention(){
+const v=(mx-0.5)*(my-0.5);
+Intention.field=drift(Intention.field,v,0.0002);
+Intention.memory.push(Intention.field);
+if(Intention.memory.length>256)Intention.memory.shift();
+}
+
+class DriftBody{
+constructor(){
+this.p=Math.random()*Math.PI*2;
+this.w=Math.random()*0.001;
+}
+step(){
+this.p+=this.w+Intention.field*0.0001;
+}
+value(){
+return Math.sin(this.p);
+}
+}
+
+const DriftBodies=[];
+for(let i=0;i<22;i++)DriftBodies.push(new DriftBody());
+
+function driftInfluence(l){
+let s=0;
+DriftBodies.forEach(d=>{
+s+=d.value();
+});
+return s*0.00001;
+}
+
+function applyDrift(){
+DriftBodies.forEach(d=>d.step());
+Field.list.forEach(l=>{
+l.bias+=driftInfluence(l);
+});
+}
+
+function renderAura(){
+ctx.save();
+ctx.globalCompositeOperation="soft-light";
+ctx.fillStyle=`rgba(40,60,120,${0.015+Emotion.calm*0.03})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const nextPhaseLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift+Silence.weight*0.25);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.4);
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateIntention();
+updateSilence();
+updateHorizon();
+updateMetaTime();
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity+Emergence.level+MetaTime.focus+Horizon.mass+Silence.weight+Intention.field)*0.095,
+0.00035
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.028?1:0,
+0.00016
+);
+
+ctx.fillStyle="rgba(0,0,0,0.036)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+agentInfluence();
+applyResonance();
+applyEcho();
+applyLattice();
+applyDrift();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+dimensionalShear();
+renderDepth();
+renderSilence();
+renderAura();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const DreamLayer={
+density:0,
+flow:0
+};
+
+function updateDream(){
+DreamLayer.flow=Math.sin(Time.human*0.5+Time.cosmic*2)*0.5+0.5;
+DreamLayer.density=drift(DreamLayer.density,DreamLayer.flow,0.0002);
+}
+
+class DreamParticle{
+constructor(){
+this.a=Math.random()*Math.PI*2;
+this.s=Math.random()*0.002;
+}
+tick(){
+this.a+=this.s+DreamLayer.flow*0.0003;
+}
+value(){
+return Math.cos(this.a);
+}
+}
+
+const DreamParticles=[];
+for(let i=0;i<30;i++)DreamParticles.push(new DreamParticle());
+
+function dreamInfluence(l){
+let v=0;
+DreamParticles.forEach(d=>v+=d.value());
+return v*0.000012;
+}
+
+function applyDream(){
+DreamParticles.forEach(d=>d.tick());
+Field.list.forEach(l=>{
+l.bias+=dreamInfluence(l);
+});
+}
+
+function renderDream(){
+ctx.save();
+ctx.globalCompositeOperation="color-dodge";
+ctx.fillStyle=`rgba(30,50,100,${DreamLayer.density*0.02})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const deepPhaseLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift+Silence.weight*0.3);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.45);
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateDream();
+updateIntention();
+updateSilence();
+updateHorizon();
+updateMetaTime();
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity+Emergence.level+MetaTime.focus+Horizon.mass+Silence.weight+Intention.field+DreamLayer.flow)*0.09,
+0.00032
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.026?1:0,
+0.00014
+);
+
+ctx.fillStyle="rgba(0,0,0,0.034)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+agentInfluence();
+applyResonance();
+applyEcho();
+applyLattice();
+applyDrift();
+applyDream();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+dimensionalShear();
+renderDepth();
+renderSilence();
+renderAura();
+renderDream();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const Flux={
+pressure:0,
+wave:0
+};
+
+function updateFlux(){
+Flux.wave=Math.sin(Time.micro*0.3+Time.cosmic)*0.5+0.5;
+Flux.pressure=drift(Flux.pressure,Flux.wave*(1-Emotion.calm),0.00018);
+}
+
+class FluxNode{
+constructor(){
+this.q=Math.random()*Math.PI*2;
+this.r=Math.random()*0.003;
+}
+step(){
+this.q+=this.r+Flux.pressure*0.0004;
+}
+emit(){
+return Math.sin(this.q);
+}
+}
+
+const FluxNodes=[];
+for(let i=0;i<26;i++)FluxNodes.push(new FluxNode());
+
+function fluxInfluence(l){
+let v=0;
+FluxNodes.forEach(f=>v+=f.emit());
+return v*0.000014;
+}
+
+function applyFlux(){
+FluxNodes.forEach(f=>f.step());
+Field.list.forEach(l=>{
+l.bias+=fluxInfluence(l);
+});
+}
+
+function renderFlux(){
+ctx.save();
+ctx.globalCompositeOperation="hard-light";
+ctx.fillStyle=`rgba(60,20,120,${Flux.pressure*0.025})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const phaseLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift+Silence.weight*0.35);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.5);
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateFlux();
+updateDream();
+updateIntention();
+updateSilence();
+updateHorizon();
+updateMetaTime();
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity+Emergence.level+MetaTime.focus+Horizon.mass+Silence.weight+Intention.field+DreamLayer.flow+Flux.pressure)*0.085,
+0.0003
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.024?1:0,
+0.00012
+);
+
+ctx.fillStyle="rgba(0,0,0,0.032)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+agentInfluence();
+applyResonance();
+applyEcho();
+applyLattice();
+applyDrift();
+applyDream();
+applyFlux();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+dimensionalShear();
+renderDepth();
+renderSilence();
+renderAura();
+renderDream();
+renderFlux();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const Singularity={
+pull:0,
+spin:0
+};
+
+function updateSingularity(){
+Singularity.spin=Math.sin(Time.cosmic*3+MetaTime.focus)*0.5+0.5;
+Singularity.pull=drift(Singularity.pull,Singularity.spin*Universe.awareness,0.00015);
+}
+
+class GravityWell{
+constructor(){
+this.cx=Math.random();
+this.cy=Math.random();
+this.s=Math.random()*0.0004;
+}
+warp(l){
+const dx=l.x-this.cx;
+const dy=l.y-this.cy;
+const d=Math.sqrt(dx*dx+dy*dy)+0.001;
+const f=this.s*Singularity.pull/d;
+l.x-=dx*f;
+l.y-=dy*f;
+}
+}
+
+const Wells=[];
+for(let i=0;i<6;i++)Wells.push(new GravityWell());
+
+function applySingularity(){
+Wells.forEach(w=>{
+Field.list.forEach(l=>w.warp(l));
+});
+}
+
+function renderSingularity(){
+ctx.save();
+ctx.globalCompositeOperation="exclusion";
+ctx.fillStyle=`rgba(80,0,120,${Singularity.pull*0.03})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const singularLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift+Silence.weight*0.4);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.55);
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateSingularity();
+updateFlux();
+updateDream();
+updateIntention();
+updateSilence();
+updateHorizon();
+updateMetaTime();
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity+Emergence.level+MetaTime.focus+Horizon.mass+Silence.weight+Intention.field+DreamLayer.flow+Flux.pressure+Singularity.pull)*0.08,
+0.00028
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.022?1:0,
+0.0001
+);
+
+ctx.fillStyle="rgba(0,0,0,0.03)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+agentInfluence();
+applyResonance();
+applyEcho();
+applyLattice();
+applyDrift();
+applyDream();
+applyFlux();
+applySingularity();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+dimensionalShear();
+renderDepth();
+renderSilence();
+renderAura();
+renderDream();
+renderFlux();
+renderSingularity();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const Transcendence={
+level:0,
+echo:0
+};
+
+function updateTranscendence(){
+Transcendence.echo=Math.sin(Time.cosmic*1.7+Singularity.spin)*0.5+0.5;
+Transcendence.level=drift(Transcendence.level,(Emergence.level+Transcendence.echo)*0.5,0.00012);
+}
+
+class Veil{
+constructor(){
+this.u=Math.random()*Math.PI*2;
+this.k=Math.random()*0.002;
+}
+shift(){
+this.u+=this.k+Transcendence.level*0.0006;
+}
+mask(){
+return Math.sin(this.u);
+}
+}
+
+const Veils=[];
+for(let i=0;i<28;i++)Veils.push(new Veil());
+
+function veilInfluence(l){
+let v=0;
+Veils.forEach(V=>v+=V.mask());
+return v*0.000013;
+}
+
+function applyVeil(){
+Veils.forEach(V=>V.shift());
+Field.list.forEach(l=>{
+l.bias+=veilInfluence(l);
+});
+}
+
+function renderVeil(){
+ctx.save();
+ctx.globalCompositeOperation="difference";
+ctx.fillStyle=`rgba(20,0,40,${0.02+Transcendence.level*0.04})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const transcendLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift+Silence.weight*0.45);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.6);
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateTranscendence();
+updateSingularity();
+updateFlux();
+updateDream();
+updateIntention();
+updateSilence();
+updateHorizon();
+updateMetaTime();
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity+Emergence.level+MetaTime.focus+Horizon.mass+Silence.weight+Intention.field+DreamLayer.flow+Flux.pressure+Singularity.pull+Transcendence.level)*0.075,
+0.00026
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.02?1:0,
+0.00009
+);
+
+ctx.fillStyle="rgba(0,0,0,0.028)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+agentInfluence();
+applyResonance();
+applyEcho();
+applyLattice();
+applyDrift();
+applyDream();
+applyFlux();
+applySingularity();
+applyVeil();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+dimensionalShear();
+renderDepth();
+renderSilence();
+renderAura();
+renderDream();
+renderFlux();
+renderSingularity();
+renderVeil();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const Origin={
+memory:[],
+density:0
+};
+
+function updateOrigin(){
+Origin.density=drift(Origin.density,(Transcendence.level+Universe.state)*0.5,0.0001);
+Origin.memory.push(Origin.density);
+if(Origin.memory.length>512)Origin.memory.shift();
+}
+
+class OriginWave{
+constructor(){
+this.z=Math.random()*Math.PI*2;
+this.r=Math.random()*0.0015;
+}
+step(){
+this.z+=this.r+Origin.density*0.0004;
+}
+value(){
+return Math.cos(this.z);
+}
+}
+
+const OriginWaves=[];
+for(let i=0;i<34;i++)OriginWaves.push(new OriginWave());
+
+function originInfluence(l){
+let s=0;
+OriginWaves.forEach(o=>s+=o.value());
+return s*0.000011;
+}
+
+function applyOrigin(){
+OriginWaves.forEach(o=>o.step());
+Field.list.forEach(l=>{
+l.bias+=originInfluence(l);
+});
+}
+
+function renderOrigin(){
+ctx.save();
+ctx.globalCompositeOperation="luminosity";
+ctx.fillStyle=`rgba(120,140,255,${Origin.density*0.02})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const originLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift+Silence.weight*0.5);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.65);
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateOrigin();
+updateTranscendence();
+updateSingularity();
+updateFlux();
+updateDream();
+updateIntention();
+updateSilence();
+updateHorizon();
+updateMetaTime();
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity+Emergence.level+MetaTime.focus+Horizon.mass+Silence.weight+Intention.field+DreamLayer.flow+Flux.pressure+Singularity.pull+Transcendence.level+Origin.density)*0.07,
+0.00024
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.018?1:0,
+0.00008
+);
+
+ctx.fillStyle="rgba(0,0,0,0.026)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+agentInfluence();
+applyResonance();
+applyEcho();
+applyLattice();
+applyDrift();
+applyDream();
+applyFlux();
+applySingularity();
+applyVeil();
+applyOrigin();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+dimensionalShear();
+renderDepth();
+renderSilence();
+renderAura();
+renderDream();
+renderFlux();
+renderSingularity();
+renderVeil();
+renderOrigin();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const Continuum={
+tension:0,
+flow:0
+};
+
+function updateContinuum(){
+Continuum.flow=Math.sin(Time.cosmic*0.9+Origin.density)*0.5+0.5;
+Continuum.tension=drift(Continuum.tension,Continuum.flow*(1-Silence.weight),0.0001);
+}
+
+class ContinuumThread{
+constructor(){
+this.p=Math.random()*Math.PI*2;
+this.v=Math.random()*0.002;
+}
+advance(){
+this.p+=this.v+Continuum.tension*0.0005;
+}
+signal(){
+return Math.sin(this.p);
+}
+}
+
+const Threads=[];
+for(let i=0;i<40;i++)Threads.push(new ContinuumThread());
+
+function continuumInfluence(l){
+let a=0;
+Threads.forEach(t=>a+=t.signal());
+return a*0.00001;
+}
+
+function applyContinuum(){
+Threads.forEach(t=>t.advance());
+Field.list.forEach(l=>{
+l.bias+=continuumInfluence(l);
+});
+}
+
+function renderContinuum(){
+ctx.save();
+ctx.globalCompositeOperation="overlay";
+ctx.fillStyle=`rgba(180,200,255,${Continuum.flow*0.015})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const continuumLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift+Silence.weight*0.55);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.7);
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateContinuum();
+updateOrigin();
+updateTranscendence();
+updateSingularity();
+updateFlux();
+updateDream();
+updateIntention();
+updateSilence();
+updateHorizon();
+updateMetaTime();
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+QuantumStorm.intensity+Emergence.level+MetaTime.focus+Horizon.mass+Silence.weight+Intention.field+DreamLayer.flow+Flux.pressure+Singularity.pull+Transcendence.level+Origin.density+Continuum.tension)*0.065,
+0.00022
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.016?1:0,
+0.00007
+);
+
+ctx.fillStyle="rgba(0,0,0,0.024)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+agentInfluence();
+applyResonance();
+applyEcho();
+applyLattice();
+applyDrift();
+applyDream();
+applyFlux();
+applySingularity();
+applyVeil();
+applyOrigin();
+applyContinuum();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+dimensionalShear();
+renderDepth();
+renderSilence();
+renderAura();
+renderDream();
+renderFlux();
+renderSingularity();
+renderVeil();
+renderOrigin();
+renderContinuum();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+const Threshold={
+level:0,
+memory:[]
+};
+
+function updateThreshold(){
+Threshold.level=drift(
+Threshold.level,
+(Continuum.tension+Origin.density+Transcendence.level)*0.33,
+0.00008
+);
+Threshold.memory.push(Threshold.level);
+if(Threshold.memory.length>600)Threshold.memory.shift();
+}
+
+class Boundary{
+constructor(){
+this.h=Math.random()*Math.PI*2;
+this.s=Math.random()*0.0012;
+}
+shift(){
+this.h+=this.s+Threshold.level*0.0006;
+}
+effect(){
+return Math.cos(this.h);
+}
+}
+
+const Boundaries=[];
+for(let i=0;i<36;i++)Boundaries.push(new Boundary());
+
+function boundaryInfluence(l){
+let r=0;
+Boundaries.forEach(b=>r+=b.effect());
+return r*0.000009;
+}
+
+function applyBoundary(){
+Boundaries.forEach(b=>b.shift());
+Field.list.forEach(l=>{
+l.bias+=boundaryInfluence(l);
+});
+}
+
+function renderThreshold(){
+ctx.save();
+ctx.globalCompositeOperation="soft-light";
+ctx.fillStyle=`rgba(200,220,255,${Threshold.level*0.02})`;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+const thresholdLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift+Silence.weight*0.6);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.75);
+Time.cosmic+=TimeLayers.cosmicSpeed;
+
+updateThreshold();
+updateContinuum();
+updateOrigin();
+updateTranscendence();
+updateSingularity();
+updateFlux();
+updateDream();
+updateIntention();
+updateSilence();
+updateHorizon();
+updateMetaTime();
+updateEmergence();
+updateQuantumStorm();
+updateVoidExistence();
+updateEmotion();
+updateSpace();
+SoundField.update();
+
+Universe.awareness=drift(
+Universe.awareness,
+(mx+my+Influence.energy+Emotion.pulse+VoidExistence.ratio+Space.depth+
+QuantumStorm.intensity+Emergence.level+MetaTime.focus+Horizon.mass+
+Silence.weight+Intention.field+DreamLayer.flow+Flux.pressure+
+Singularity.pull+Transcendence.level+Origin.density+
+Continuum.tension+Threshold.level)*0.06,
+0.0002
+);
+
+Universe.state=drift(
+Universe.state,
+Universe.awareness>0.014?1:0,
+0.00006
+);
+
+ctx.fillStyle="rgba(0,0,0,0.022)";
+ctx.fillRect(0,0,W,H);
+
+Consciousness.forEach(c=>c.update());
+agentInfluence();
+applyResonance();
+applyEcho();
+applyLattice();
+applyDrift();
+applyDream();
+applyFlux();
+applySingularity();
+applyVeil();
+applyOrigin();
+applyContinuum();
+applyBoundary();
+universalUpdate();
+extendedUpdate();
+evolveLights();
+Field.update();
+renderLights();
+renderFog();
+deepenSpace();
+dimensionalShear();
+renderDepth();
+renderSilence();
+renderAura();
+renderDream();
+renderFlux();
+renderSingularity();
+renderVeil();
+renderOrigin();
+renderContinuum();
+renderThreshold();
+
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+/* =======================
+   DEEP COSMIC MEMORY GRID
+   ======================= */
+const MemoryGrid={
+size:128,
+cells:[],
+init(){
+for(let x=0;x<this.size;x++){
+this.cells[x]=[];
+for(let y=0;y<this.size;y++){
+this.cells[x][y]={
+v:Math.random()*0.001,
+e:Math.random()*0.001,
+t:0
+};
+}
+}
+},
+update(){
+for(let x=0;x<this.size;x++){
+for(let y=0;y<this.size;y++){
+let c=this.cells[x][y];
+c.t+=Time.micro*0.0000003;
+c.v=drift(c.v,
+Math.sin(c.t+x*0.01+y*0.01)*Universe.awareness*0.002,
+0.00001
+);
+c.e=drift(c.e,
+(c.v+QuantumStorm.intensity+Emotion.pulse)*0.0003,
+0.00002
+);
+}
+}
+}
+};
+MemoryGrid.init();
+
+/* =======================
+   COSMIC BREATH ENGINE
+   ======================= */
+const Breath={
+phase:0,
+depth:0,
+update(){
+this.phase+=Time.human*0.00004;
+this.depth=(Math.sin(this.phase)+1)/2;
+}
+};
+
+/* =======================
+   NON-LINEAR CAUSALITY
+   ======================= */
+const Causality={
+threads:[],
+spawn(){
+this.threads.push({
+a:Math.random(),
+b:Math.random(),
+c:Math.random(),
+life:Math.random()*1000
+});
+},
+update(){
+if(this.threads.length<64 && Math.random()<0.01)this.spawn();
+this.threads.forEach(t=>{
+t.life--;
+t.a+=Math.sin(Time.micro*0.0001+t.b)*0.00001;
+t.b+=Math.cos(Time.human*0.00001+t.c)*0.00001;
+t.c+=Math.sin(Time.cosmic*0.000001+t.a)*0.00001;
+});
+this.threads=this.threads.filter(t=>t.life>0);
+}
+};
+
+/* =======================
+   SUBSTRATE FIELD
+   ======================= */
+const Substrate={
+pressure:0,
+update(){
+this.pressure=drift(
+this.pressure,
+Universe.state*(Breath.depth+Silence.weight+VoidExistence.ratio)*0.002,
+0.00003
+);
+}
+};
+
+/* =======================
+   FRACTAL ATTENTION WAVES
+   ======================= */
+const Attention={
+nodes:[],
+init(){
+for(let i=0;i<120;i++){
+this.nodes.push({
+x:Math.random()*W,
+y:Math.random()*H,
+p:Math.random(),
+m:Math.random()*Math.PI*2
+});
+}
+},
+update(){
+this.nodes.forEach(n=>{
+n.m+=0.001+Universe.awareness*0.01;
+n.p=drift(n.p,
+(Math.sin(n.m)+1)/2*(Emotion.pulse+0.1),
+0.0004
+);
+});
+}
+};
+Attention.init();
+
+/* =======================
+   RENDER ATTENTION
+   ======================= */
+function renderAttention(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+Attention.nodes.forEach(n=>{
+ctx.fillStyle=`rgba(${120+Emotion.hue*50},${140},${200},${n.p*0.04})`;
+ctx.beginPath();
+ctx.arc(n.x,n.y,2+n.p*6,0,Math.PI*2);
+ctx.fill();
+});
+ctx.restore();
+}
+
+/* =======================
+   UPDATE INTEGRATION
+   ======================= */
+const previousLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level);
+Time.human+=TimeLayers.humanSpeed*(1+Breath.depth);
+Time.cosmic+=TimeLayers.cosmicSpeed*(1+Universe.state*0.2);
+
+Breath.update();
+MemoryGrid.update();
+Causality.update();
+Substrate.update();
+Attention.update();
+
+previousLoop();
+renderAttention();
+}
+loop();
+</script>
+<script>
+/* =======================
+   DEEP COSMIC MEMORY GRID
+   ======================= */
+const MemoryGrid={
+size:128,
+cells:[],
+init(){
+for(let x=0;x<this.size;x++){
+this.cells[x]=[];
+for(let y=0;y<this.size;y++){
+this.cells[x][y]={
+v:Math.random()*0.001,
+e:Math.random()*0.001,
+t:0
+};
+}
+}
+},
+update(){
+for(let x=0;x<this.size;x++){
+for(let y=0;y<this.size;y++){
+let c=this.cells[x][y];
+c.t+=Time.micro*0.0000003;
+c.v=drift(c.v,
+Math.sin(c.t+x*0.01+y*0.01)*Universe.awareness*0.002,
+0.00001
+);
+c.e=drift(c.e,
+(c.v+QuantumStorm.intensity+Emotion.pulse)*0.0003,
+0.00002
+);
+}
+}
+}
+};
+MemoryGrid.init();
+
+/* =======================
+   COSMIC BREATH ENGINE
+   ======================= */
+const Breath={
+phase:0,
+depth:0,
+update(){
+this.phase+=Time.human*0.00004;
+this.depth=(Math.sin(this.phase)+1)/2;
+}
+};
+
+/* =======================
+   NON-LINEAR CAUSALITY
+   ======================= */
+const Causality={
+threads:[],
+spawn(){
+this.threads.push({
+a:Math.random(),
+b:Math.random(),
+c:Math.random(),
+life:Math.random()*1000
+});
+},
+update(){
+if(this.threads.length<64 && Math.random()<0.01)this.spawn();
+this.threads.forEach(t=>{
+t.life--;
+t.a+=Math.sin(Time.micro*0.0001+t.b)*0.00001;
+t.b+=Math.cos(Time.human*0.00001+t.c)*0.00001;
+t.c+=Math.sin(Time.cosmic*0.000001+t.a)*0.00001;
+});
+this.threads=this.threads.filter(t=>t.life>0);
+}
+};
+
+/* =======================
+   SUBSTRATE FIELD
+   ======================= */
+const Substrate={
+pressure:0,
+update(){
+this.pressure=drift(
+this.pressure,
+Universe.state*(Breath.depth+Silence.weight+VoidExistence.ratio)*0.002,
+0.00003
+);
+}
+};
+
+/* =======================
+   FRACTAL ATTENTION WAVES
+   ======================= */
+const Attention={
+nodes:[],
+init(){
+for(let i=0;i<120;i++){
+this.nodes.push({
+x:Math.random()*W,
+y:Math.random()*H,
+p:Math.random(),
+m:Math.random()*Math.PI*2
+});
+}
+},
+update(){
+this.nodes.forEach(n=>{
+n.m+=0.001+Universe.awareness*0.01;
+n.p=drift(n.p,
+(Math.sin(n.m)+1)/2*(Emotion.pulse+0.1),
+0.0004
+);
+});
+}
+};
+Attention.init();
+
+/* =======================
+   RENDER ATTENTION
+   ======================= */
+function renderAttention(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+Attention.nodes.forEach(n=>{
+ctx.fillStyle=`rgba(${120+Emotion.hue*50},${140},${200},${n.p*0.04})`;
+ctx.beginPath();
+ctx.arc(n.x,n.y,2+n.p*6,0,Math.PI*2);
+ctx.fill();
+});
+ctx.restore();
+}
+
+/* =======================
+   UPDATE INTEGRATION
+   ======================= */
+const previousLoop=loop;
+function loop(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level);
+Time.human+=TimeLayers.humanSpeed*(1+Breath.depth);
+Time.cosmic+=TimeLayers.cosmicSpeed*(1+Universe.state*0.2);
+
+Breath.update();
+MemoryGrid.update();
+Causality.update();
+Substrate.update();
+Attention.update();
+
+previousLoop();
+renderAttention();
+}
+loop();
+</script>
+<script>
+/* =======================
+   QUANTUM EMOTION FIELD
+   ======================= */
+const EmotionField={
+field:[],
+w:96,
+h:96,
+init(){
+for(let i=0;i<this.w;i++){
+this.field[i]=[];
+for(let j=0;j<this.h;j++){
+this.field[i][j]={
+m:Math.random(),
+d:Math.random(),
+s:Math.random()
+};
+}
+}
+},
+update(){
+for(let i=0;i<this.w;i++){
+for(let j=0;j<this.h;j++){
+let f=this.field[i][j];
+f.m=drift(f.m,
+(Math.sin(Time.micro*0.0002+i*0.03+j*0.02)+1)/2,
+0.0002
+);
+f.d=drift(f.d,
+Emotion.pulse*(Breath.depth+0.2),
+0.00015
+);
+f.s=drift(f.s,
+Universe.awareness*(VoidExistence.ratio+0.1),
+0.0001
+);
+}
+}
+}
+};
+EmotionField.init();
+
+/* =======================
+   LIGHT ENTITIES CORE
+   ======================= */
+const LightEntities={
+list:[],
+spawn(n){
+for(let i=0;i<n;i++){
+this.list.push({
+x:Math.random()*W,
+y:Math.random()*H,
+vx:(Math.random()-0.5)*0.05,
+vy:(Math.random()-0.5)*0.05,
+energy:Math.random(),
+memory:[],
+phase:Math.random()*Math.PI*2,
+alive:true
+});
+}
+},
+update(){
+this.list.forEach(e=>{
+e.phase+=0.001+Emotion.pulse*0.01;
+e.energy=drift(e.energy,
+(Math.sin(e.phase)+1)/2*(Substrate.pressure+0.2),
+0.0003
+);
+e.vx+=Math.sin(Time.micro*0.0001+e.phase)*0.00002;
+e.vy+=Math.cos(Time.micro*0.0001+e.phase)*0.00002;
+e.x+=e.vx;
+e.y+=e.vy;
+if(e.x<0||e.x>W)e.vx*=-1;
+if(e.y<0||e.y>H)e.vy*=-1;
+e.memory.push(e.energy);
+if(e.memory.length>64)e.memory.shift();
+});
+}
+};
+LightEntities.spawn(180);
+
+/* =======================
+   LIGHT ENTITY RENDER
+   ======================= */
+function renderLights(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+LightEntities.list.forEach(e=>{
+let hue=(e.energy*360+Emotion.hue*120+Time.cosmic*0.00001)%360;
+ctx.fillStyle=`hsla(${hue},80%,60%,${0.05+e.energy*0.15})`;
+ctx.beginPath();
+ctx.arc(e.x,e.y,1.5+e.energy*6,0,Math.PI*2);
+ctx.fill();
+});
+ctx.restore();
+}
+
+/* =======================
+   VOID-EXISTENCE OSCILLATOR
+   ======================= */
+const VoidExistence={
+ratio:0,
+update(){
+this.ratio=drift(
+this.ratio,
+(Math.sin(Time.human*0.00002)+1)/2,
+0.00005
+);
+}
+};
+
+/* =======================
+   DEEP SPACE NOISE
+   ======================= */
+function renderNoise(){
+let img=ctx.createImageData(W,H);
+for(let i=0;i<img.data.length;i+=4){
+let n=Math.random()*20;
+img.data[i]=n;
+img.data[i+1]=n;
+img.data[i+2]=n;
+img.data[i+3]=8;
+}
+ctx.putImageData(img,0,0);
+}
+
+/* =======================
+   LOOP EXTENSION
+   ======================= */
+const prevLoop2=loop;
+function loop(){
+VoidExistence.update();
+EmotionField.update();
+LightEntities.update();
+prevLoop2();
+renderLights();
+if(VoidExistence.ratio<0.2)renderNoise();
+}
+loop();
+</script>
+<script>
+/* =======================
+   COSMIC ECHO NETWORK
+   ======================= */
+const EchoNetwork={
+nodes:[],
+init(){
+for(let i=0;i<72;i++){
+this.nodes.push({
+x:Math.random()*W,
+y:Math.random()*H,
+strength:Math.random(),
+phase:Math.random()*Math.PI*2,
+links:[]
+});
+}
+this.nodes.forEach(n=>{
+let others=this.nodes.filter(o=>o!==n);
+for(let i=0;i<3;i++){
+let o=others[Math.floor(Math.random()*others.length)];
+if(!n.links.includes(o))n.links.push(o);
+}
+});
+},
+update(){
+this.nodes.forEach(n=>{
+n.phase+=0.001+Emotion.pulse*0.005;
+n.strength=drift(n.strength,(Math.sin(n.phase)+1)/2,0.0002);
+});
+},
+render(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+this.nodes.forEach(n=>{
+ctx.fillStyle=`rgba(180,240,255,${0.02+n.strength*0.05})`;
+ctx.beginPath();
+ctx.arc(n.x,n.y,1+n.strength*5,0,Math.PI*2);
+ctx.fill();
+n.links.forEach(l=>{
+ctx.strokeStyle=`rgba(180,240,255,${0.005+n.strength*0.02})`;
+ctx.beginPath();
+ctx.moveTo(n.x,n.y);
+ctx.lineTo(l.x,l.y);
+ctx.stroke();
+});
+});
+ctx.restore();
+}
+};
+EchoNetwork.init();
+
+/* =======================
+   MULTI-TIME LAYER INTEGRATION
+   ======================= */
+function updateTimeLayers(){
+Time.micro+=TimeLayers.microSpeed*(1+Emergence.level+MetaTime.drift+Silence.weight*0.6);
+Time.human+=TimeLayers.humanSpeed*(1+MetaTime.focus*0.8);
+Time.cosmic+=TimeLayers.cosmicSpeed*(1+Universe.state*0.25);
+}
+
+/* =======================
+   COSMIC SOUND EMITTER (SIMULATED)
+   ======================= */
+const SoundField={
+emitters:[],
+update(){
+this.emitters.forEach(e=>{
+e.phase+=0.001+Universe.awareness*0.002;
+e.intensity=drift(e.intensity,(Math.sin(e.phase)+1)/2,0.0001);
+});
+},
+spawn(n){
+for(let i=0;i<n;i++){
+this.emitters.push({phase:Math.random()*Math.PI*2,intensity:Math.random()});
+}
+}
+};
+SoundField.spawn(64);
+
+/* =======================
+   UNIVERSAL UPDATE
+   ======================= */
+function universalUpdate(){
+updateTimeLayers();
+MemoryGrid.update();
+Causality.update();
+Substrate.update();
+Attention.update();
+EmotionField.update();
+LightEntities.update();
+EchoNetwork.update();
+SoundField.update();
+}
+
+/* =======================
+   RENDER UNIVERSAL LAYERS
+   ======================= */
+function renderUniverse(){
+ctx.fillStyle=`rgba(0,0,0,0.02)`;
+ctx.fillRect(0,0,W,H);
+renderLights();
+renderAttention();
+renderVeil();
+renderDream();
+renderFlux();
+renderSingularity();
+renderOrigin();
+renderContinuum();
+renderThreshold();
+EchoNetwork.render();
+}
+
+/* =======================
+   MASTER LOOP
+   ======================= */
+const masterLoop=loop;
+function loop(){
+universalUpdate();
+renderUniverse();
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+/* =======================
+   FRACTAL GRAVITY LATTICE
+   ======================= */
+const GravityLattice={
+points:[],
+init(){
+for(let i=0;i<60;i++){
+this.points.push({
+x:Math.random()*W,
+y:Math.random()*H,
+vx:(Math.random()-0.5)*0.02,
+vy:(Math.random()-0.5)*0.02,
+mass:Math.random()*0.5+0.5,
+phase:Math.random()*Math.PI*2
+});
+}
+},
+update(){
+this.points.forEach(p=>{
+p.phase+=0.002;
+p.vx+=Math.sin(p.phase)*0.0001;
+p.vy+=Math.cos(p.phase)*0.0001;
+p.x+=p.vx;
+p.y+=p.vy;
+if(p.x<0||p.x>W)p.vx*=-1;
+if(p.y<0||p.y>H)p.vy*=-1;
+});
+},
+render(){
+ctx.save();
+ctx.globalCompositeOperation="screen";
+this.points.forEach(p=>{
+ctx.fillStyle=`rgba(255,180,200,0.03)`;
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.mass*3,0,Math.PI*2);
+ctx.fill();
+});
+ctx.restore();
+}
+};
+GravityLattice.init();
+
+/* =======================
+   MULTI-DIMENSIONAL HORIZON
+   ======================= */
+const Horizon={
+waves:[],
+init(){
+for(let i=0;i<20;i++){
+this.waves.push({
+amp:Math.random()*0.3,
+freq:Math.random()*0.005+0.002,
+phase:Math.random()*Math.PI*2
+});
+}
+},
+update(){
+this.waves.forEach(w=>w.phase+=w.freq);
+},
+getHeight(x){
+let h=0;
+this.waves.forEach(w=>h+=Math.sin(x*w.freq+w.phase)*w.amp*100);
+return h;
+}
+};
+Horizon.init();
+
+/* =======================
+   RENDER HORIZON
+   ======================= */
+function renderHorizon(){
+ctx.save();
+ctx.globalCompositeOperation="soft-light";
+ctx.strokeStyle="rgba(150,180,255,0.04)";
+ctx.lineWidth=1.5;
+ctx.beginPath();
+for(let x=0;x<W;x+=4){
+let y=H/2+Horizon.getHeight(x);
+if(x===0)ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+}
+ctx.stroke();
+ctx.restore();
+}
+
+/* =======================
+   DEEP TIME RIPPLES
+   ======================= */
+const TimeRipples={
+r:[],
+init(){for(let i=0;i<12;i++)this.r.push({phase:Math.random()*Math.PI*2,speed:Math.random()*0.0005});},
+update(){this.r.forEach(rp=>rp.phase+=rp.speed);},
+getRipple(x,y){let sum=0;this.r.forEach(rp=>sum+=Math.sin(rp.phase+x*0.01+y*0.01)*0.5);return sum/this.r.length;}
+};
+TimeRipples.init();
+
+/* =======================
+   RENDER TIME RIPPLES
+   ======================= */
+function renderRipples(){
+ctx.save();
+ctx.globalCompositeOperation="color-dodge";
+let img=ctx.createImageData(W,H);
+for(let x=0;x<W;x++){
+for(let y=0;y<H;y++){
+let v=TimeRipples.getRipple(x,y)*20;
+let idx=(y*W+x)*4;
+img.data[idx]=v+50;
+img.data[idx+1]=v+40;
+img.data[idx+2]=v+255;
+img.data[idx+3]=12;
+}
+}
+ctx.putImageData(img,0,0);
+ctx.restore();
+}
+
+/* =======================
+   LOOP EXTENSION 2
+   ======================= */
+const prevLoop3=loop;
+function loop(){
+GravityLattice.update();
+Horizon.update();
+TimeRipples.update();
+prevLoop3();
+GravityLattice.render();
+renderHorizon();
+renderRipples();
+}
+loop();
+</script>
+<script>
+/* =======================
+   QUANTUM ENTANGLED FOG
+   ======================= */
+const QuantumFog={
+particles:[],
+init(){
+for(let i=0;i<300;i++){
+this.particles.push({
+x:Math.random()*W,
+y:Math.random()*H,
+vx:(Math.random()-0.5)*0.01,
+vy:(Math.random()-0.5)*0.01,
+alpha:Math.random()*0.04,
+phase:Math.random()*Math.PI*2
+});
+}
+},
+update(){
+this.particles.forEach(p=>{
+p.phase+=0.001+Universe.state*0.002;
+p.alpha=drift(p.alpha,(Math.sin(p.phase)+1)/2*0.05,0.00002);
+p.x+=p.vx;
+p.y+=p.vy;
+if(p.x<0||p.x>W)p.vx*=-1;
+if(p.y<0||p.y>H)p.vy*=-1;
+});
+},
+render(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+this.particles.forEach(p=>{
+ctx.fillStyle=`rgba(200,220,255,${p.alpha})`;
+ctx.beginPath();
+ctx.arc(p.x,p.y,1.5,0,Math.PI*2);
+ctx.fill();
+});
+ctx.restore();
+}
+};
+QuantumFog.init();
+
+/* =======================
+   EMERGENT LIGHT HARMONY
+   ======================= */
+function updateHarmony(){
+LightEntities.list.forEach((e,i)=>{
+let influence=0;
+LightEntities.list.forEach(other=>{
+if(e!==other){
+let dx=e.x-other.x;
+let dy=e.y-other.y;
+let d=Math.sqrt(dx*dx+dy*dy)+0.1;
+influence+=(other.energy/d)*0.00005;
+}
+});
+e.energy=drift(e.energy,e.energy+influence,0.0003);
+});
+}
+
+/* =======================
+   MASTER UNIVERSE LOOP EXTENSION
+   ======================= */
+const prevLoop4=loop;
+function loop(){
+updateHarmony();
+QuantumFog.update();
+prevLoop4();
+QuantumFog.render();
+}
+loop();
+</script>
+<script>
+/* =======================
+   AETHERIAL PARTICLE NETWORK
+   ======================= */
+const AetherialParticles={
+nodes:[],
+init(){
+for(let i=0;i<220;i++){
+this.nodes.push({
+x:Math.random()*W,
+y:Math.random()*H,
+vx:(Math.random()-0.5)*0.02,
+vy:(Math.random()-0.5)*0.02,
+phase:Math.random()*Math.PI*2,
+energy:Math.random()*0.5+0.5
+});
+}
+},
+update(){
+this.nodes.forEach(n=>{
+n.phase+=0.002+Universe.awareness*0.002;
+n.vx+=Math.sin(n.phase)*0.00005;
+n.vy+=Math.cos(n.phase)*0.00005;
+n.x+=n.vx;
+n.y+=n.vy;
+if(n.x<0||n.x>W)n.vx*=-1;
+if(n.y<0||n.y>H)n.vy*=-1;
+n.energy=drift(n.energy,(Math.sin(n.phase)+1)/2,0.0002);
+});
+},
+render(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+this.nodes.forEach(n=>{
+ctx.fillStyle=`rgba(255,255,255,${0.01+n.energy*0.04})`;
+ctx.beginPath();
+ctx.arc(n.x,n.y,1.5+n.energy*4,0,Math.PI*2);
+ctx.fill();
+});
+ctx.restore();
+}
+};
+AetherialParticles.init();
+
+/* =======================
+   EMERGENT AURA FIELD
+   ======================= */
+function renderAuraField(){
+ctx.save();
+ctx.globalCompositeOperation="soft-light";
+let gradient=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,W/1.2);
+gradient.addColorStop(0,`rgba(${200+Emotion.hue*50},200,255,0.05)`);
+gradient.addColorStop(1,"rgba(0,0,0,0)");
+ctx.fillStyle=gradient;
+ctx.fillRect(0,0,W,H);
+ctx.restore();
+}
+
+/* =======================
+   COSMIC INTERACTION LAYER
+   ======================= */
+function cosmicInteraction(){
+LightEntities.list.forEach(e=>{
+AetherialParticles.nodes.forEach(a=>{
+let dx=e.x-a.x;
+let dy=e.y-a.y;
+let d=Math.sqrt(dx*dx+dy*dy)+0.1;
+e.vx+=dx/d*0.00001;
+e.vy+=dy/d*0.00001;
+});
+});
+}
+
+/* =======================
+   MASTER LOOP EXTENSION 5
+   ======================= */
+const prevLoop5=loop;
+function loop(){
+AetherialParticles.update();
+cosmicInteraction();
+prevLoop5();
+AetherialParticles.render();
+renderAuraField();
+}
+loop();
+</script>
+<script>
+/* =======================
+   NEBULAR FLUX GRID
+   ======================= */
+const NebularFlux={
+cells:[],
+rows:64,
+cols:64,
+init(){
+for(let i=0;i<this.rows;i++){
+this.cells[i]=[];
+for(let j=0;j<this.cols;j++){
+this.cells[i][j]={flux:Math.random()*0.02,phase:Math.random()*Math.PI*2};
+}
+}
+},
+update(){
+for(let i=0;i<this.rows;i++){
+for(let j=0;j<this.cols;j++){
+let c=this.cells[i][j];
+c.phase+=0.001+Universe.awareness*0.002;
+c.flux=drift(c.flux,(Math.sin(c.phase)+1)/2*0.05,0.00002);
+}
+}
+},
+render(){
+ctx.save();
+ctx.globalCompositeOperation="color-dodge";
+let cellW=W/this.cols;
+let cellH=H/this.rows;
+for(let i=0;i<this.rows;i++){
+for(let j=0;j<this.cols;j++){
+let c=this.cells[i][j];
+ctx.fillStyle=`rgba(180,220,255,${c.flux})`;
+ctx.fillRect(j*cellW,i*cellH,cellW,cellH);
+}
+}
+ctx.restore();
+}
+};
+NebularFlux.init();
+
+/* =======================
+   COSMIC BREATH SYNCHRONIZER
+   ======================= */
+function synchronizeBreath(){
+LightEntities.list.forEach(e=>{
+e.phase+=Math.sin(Time.human*0.0001+e.phase)*0.0002;
+});
+AetherialParticles.nodes.forEach(a=>{
+a.phase+=Math.cos(Time.human*0.0001+a.phase)*0.0002;
+});
+}
+
+/* =======================
+   MASTER LOOP EXTENSION 6
+   ======================= */
+const prevLoop6=loop;
+function loop(){
+synchronizeBreath();
+NebularFlux.update();
+prevLoop6();
+NebularFlux.render();
+}
+loop();
+</script>
+<script>
+/* =======================
+   INTERDIMENSIONAL LIGHT STREAMS
+   ======================= */
+const LightStreams={
+streams:[],
+init(){
+for(let i=0;i<48;i++){
+this.streams.push({
+x:Math.random()*W,
+y:Math.random()*H,
+vx:(Math.random()-0.5)*0.03,
+vy:(Math.random()-0.5)*0.03,
+hue:Math.random()*360,
+alpha:Math.random()*0.05+0.01,
+phase:Math.random()*Math.PI*2
+});
+}
+},
+update(){
+this.streams.forEach(s=>{
+s.phase+=0.003+Universe.awareness*0.003;
+s.x+=s.vx+Math.sin(s.phase)*0.001;
+s.y+=s.vy+Math.cos(s.phase)*0.001;
+if(s.x<0||s.x>W)s.vx*=-1;
+if(s.y<0||s.y>H)s.vy*=-1;
+s.alpha=drift(s.alpha,(Math.sin(s.phase)+1)/2*0.05,0.00005);
+s.hue=(s.hue+0.1)%360;
+});
+},
+render(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+this.streams.forEach(s=>{
+ctx.fillStyle=`hsla(${s.hue},80%,60%,${s.alpha})`;
+ctx.beginPath();
+ctx.arc(s.x,s.y,1.5+Math.sin(s.phase)*3,0,Math.PI*2);
+ctx.fill();
+});
+ctx.restore();
+}
+};
+LightStreams.init();
+
+/* =======================
+   UNIVERSE DYNAMICS UPDATE
+   ======================= */
+function universeDynamics(){
+LightStreams.update();
+QuantumFog.update();
+GravityLattice.update();
+AetherialParticles.update();
+LightEntities.update();
+EchoNetwork.update();
+TimeRipples.update();
+Horizon.update();
+NebularFlux.update();
+}
+
+/* =======================
+   UNIVERSE RENDER
+   ======================= */
+function universeRender(){
+ctx.fillStyle="rgba(0,0,0,0.02)";
+ctx.fillRect(0,0,W,H);
+renderLights();
+LightStreams.render();
+renderAttention();
+QuantumFog.render();
+GravityLattice.render();
+AetherialParticles.render();
+EchoNetwork.render();
+renderHorizon();
+renderRipples();
+NebularFlux.render();
+renderAuraField();
+renderVeil();
+renderDream();
+renderFlux();
+renderSingularity();
+renderOrigin();
+renderContinuum();
+renderThreshold();
+}
+
+/* =======================
+   MASTER LOOP EXTENSION 7
+   ======================= */
+const prevLoop7=loop;
+function loop(){
+universeDynamics();
+prevLoop7();
+universeRender();
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>
+/* =======================
+   COSMIC NEBULA TENDRILS
+   ======================= */
+const NebulaTendrils={
+tendrils:[],
+init(){
+for(let i=0;i<64;i++){
+this.tendrils.push({
+x:Math.random()*W,
+y:Math.random()*H,
+vx:(Math.random()-0.5)*0.02,
+vy:(Math.random()-0.5)*0.02,
+length:Math.random()*20+10,
+phase:Math.random()*Math.PI*2,
+alpha:Math.random()*0.03+0.01,
+hue:Math.random()*360
+});
+}
+},
+update(){
+this.tendrils.forEach(t=>{
+t.phase+=0.002+Universe.awareness*0.002;
+t.x+=t.vx+Math.sin(t.phase)*0.001;
+t.y+=t.vy+Math.cos(t.phase)*0.001;
+if(t.x<0||t.x>W)t.vx*=-1;
+if(t.y<0||t.y>H)t.vy*=-1;
+t.alpha=drift(t.alpha,(Math.sin(t.phase)+1)/2*0.05,0.00002);
+t.hue=(t.hue+0.2)%360;
+});
+},
+render(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+this.tendrils.forEach(t=>{
+ctx.strokeStyle=`hsla(${t.hue},70%,65%,${t.alpha})`;
+ctx.beginPath();
+ctx.moveTo(t.x,t.y);
+ctx.lineTo(t.x+Math.cos(t.phase)*t.length,t.y+Math.sin(t.phase)*t.length);
+ctx.stroke();
+});
+ctx.restore();
+}
+};
+NebulaTendrils.init();
+
+/* =======================
+   COSMIC TIDE OSCILLATOR
+   ======================= */
+const CosmicTide={
+phase:0,
+amplitude:0.5,
+update(){
+this.phase+=Time.cosmic*0.00001;
+this.amplitude=(Math.sin(this.phase)+1)/2;
+}
+};
+
+/* =======================
+   MASTER LOOP EXTENSION 8
+   ======================= */
+const prevLoop8=loop;
+function loop(){
+NebulaTendrils.update();
+CosmicTide.update();
+prevLoop8();
+NebulaTendrils.render();
+}
+loop();
+</script>
+<script>
+/* =======================
+   QUANTUM AURA LATTICE
+   ======================= */
+const AuraLattice={
+cells:[],
+rows:72,
+cols:72,
+init(){
+for(let i=0;i<this.rows;i++){
+this.cells[i]=[];
+for(let j=0;j<this.cols;j++){
+this.cells[i][j]={hue:Math.random()*360,alpha:Math.random()*0.02,phase:Math.random()*Math.PI*2};
+}
+}
+},
+update(){
+for(let i=0;i<this.rows;i++){
+for(let j=0;j<this.cols;j++){
+let c=this.cells[i][j];
+c.phase+=0.001+Universe.awareness*0.002;
+c.alpha=drift(c.alpha,(Math.sin(c.phase)+1)/2*0.04,0.00003);
+c.hue=(c.hue+0.1)%360;
+}
+}
+},
+render(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+let cellW=W/this.cols;
+let cellH=H/this.rows;
+for(let i=0;i<this.rows;i++){
+for(let j=0;j<this.cols;j++){
+let c=this.cells[i][j];
+ctx.fillStyle=`hsla(${c.hue},70%,60%,${c.alpha})`;
+ctx.fillRect(j*cellW,i*cellH,cellW,cellH);
+}
+}
+ctx.restore();
+}
+};
+AuraLattice.init();
+
+/* =======================
+   EMERGENT COSMIC DANCE
+   ======================= */
+function cosmicDance(){
+LightEntities.list.forEach((l,i)=>{
+let fx=Math.sin(Time.micro*0.00005+i*0.03)*0.5;
+let fy=Math.cos(Time.human*0.00007+i*0.02)*0.5;
+l.vx+=fx*0.0002;
+l.vy+=fy*0.0002;
+});
+AetherialParticles.nodes.forEach((a,i)=>{
+a.vx+=Math.cos(Time.micro*0.00006+i*0.04)*0.00015;
+a.vy+=Math.sin(Time.human*0.00008+i*0.05)*0.00015;
+});
+}
+
+/* =======================
+   MASTER LOOP EXTENSION 9
+   ======================= */
+const prevLoop9=loop;
+function loop(){
+AuraLattice.update();
+cosmicDance();
+prevLoop9();
+AuraLattice.render();
+}
+/* =======================
+   PROGRESS TRACKER
+   ======================= */
+let stepsCompleted=9;
+let totalSteps=10;
+console.log(`Universe creation progress: ${(stepsCompleted/totalSteps*100).toFixed(2)}%`);
+loop();
+</script>
+<script>
+/* =======================
+   QUANTUM AURA LATTICE
+   ======================= */
+const AuraLattice={
+cells:[],
+rows:72,
+cols:72,
+init(){
+for(let i=0;i<this.rows;i++){
+this.cells[i]=[];
+for(let j=0;j<this.cols;j++){
+this.cells[i][j]={hue:Math.random()*360,alpha:Math.random()*0.02,phase:Math.random()*Math.PI*2};
+}
+}
+},
+update(){
+for(let i=0;i<this.rows;i++){
+for(let j=0;j<this.cols;j++){
+let c=this.cells[i][j];
+c.phase+=0.001+Universe.awareness*0.002;
+c.alpha=drift(c.alpha,(Math.sin(c.phase)+1)/2*0.04,0.00003);
+c.hue=(c.hue+0.1)%360;
+}
+}
+},
+render(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+let cellW=W/this.cols;
+let cellH=H/this.rows;
+for(let i=0;i<this.rows;i++){
+for(let j=0;j<this.cols;j++){
+let c=this.cells[i][j];
+ctx.fillStyle=`hsla(${c.hue},70%,60%,${c.alpha})`;
+ctx.fillRect(j*cellW,i*cellH,cellW,cellH);
+}
+}
+ctx.restore();
+}
+};
+AuraLattice.init();
+
+/* =======================
+   EMERGENT COSMIC DANCE
+   ======================= */
+function cosmicDance(){
+LightEntities.list.forEach((l,i)=>{
+let fx=Math.sin(Time.micro*0.00005+i*0.03)*0.5;
+let fy=Math.cos(Time.human*0.00007+i*0.02)*0.5;
+l.vx+=fx*0.0002;
+l.vy+=fy*0.0002;
+});
+AetherialParticles.nodes.forEach((a,i)=>{
+a.vx+=Math.cos(Time.micro*0.00006+i*0.04)*0.00015;
+a.vy+=Math.sin(Time.human*0.00008+i*0.05)*0.00015;
+});
+}
+
+/* =======================
+   MASTER LOOP EXTENSION 9
+   ======================= */
+const prevLoop9=loop;
+function loop(){
+AuraLattice.update();
+cosmicDance();
+prevLoop9();
+AuraLattice.render();
+}
+/* =======================
+   PROGRESS TRACKER
+   ======================= */
+let stepsCompleted=9;
+let totalSteps=10;
+console.log(`Universe creation progress: ${(stepsCompleted/totalSteps*100).toFixed(2)}%`);
+loop();
+</script>
+<script>
+/* =======================
+   FINAL QUANTUM CONVERGENCE
+   ======================= */
+const QuantumConvergence={
+nodes:[],
+init(){
+for(let i=0;i<200;i++){
+this.nodes.push({
+x:Math.random()*W,
+y:Math.random()*H,
+vx:(Math.random()-0.5)*0.03,
+vy:(Math.random()-0.5)*0.03,
+hue:Math.random()*360,
+alpha:Math.random()*0.02+0.01,
+phase:Math.random()*Math.PI*2,
+size:Math.random()*3+1
+});
+}
+},
+update(){
+this.nodes.forEach(n=>{
+n.phase+=0.002+Universe.awareness*0.003;
+n.x+=n.vx+Math.sin(n.phase)*0.002;
+n.y+=n.vy+Math.cos(n.phase)*0.002;
+if(n.x<0||n.x>W)n.vx*=-1;
+if(n.y<0||n.y>H)n.vy*=-1;
+n.alpha=drift(n.alpha,(Math.sin(n.phase)+1)/2*0.05,0.00003);
+n.hue=(n.hue+0.2)%360;
+});
+},
+render(){
+ctx.save();
+ctx.globalCompositeOperation="lighter";
+this.nodes.forEach(n=>{
+ctx.fillStyle=`hsla(${n.hue},80%,65%,${n.alpha})`;
+ctx.beginPath();
+ctx.arc(n.x,n.y,n.size,0,Math.PI*2);
+ctx.fill();
+});
+ctx.restore();
+}
+};
+QuantumConvergence.init();
+
+/* =======================
+   MASTER LOOP EXTENSION 10
+   ======================= */
+const prevLoop10=loop;
+function loop(){
+QuantumConvergence.update();
+prevLoop10();
+QuantumConvergence.render();
+}
+/* =======================
+   FINAL PROGRESS
+   ======================= */
+let finalStep=10;
+console.log(`Universe creation progress: ${(finalStep/totalSteps*100).toFixed(2)}%`);
+loop();
+</script>
+</html>
